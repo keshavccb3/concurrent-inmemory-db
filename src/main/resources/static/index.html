@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="A browser workbench for the Concurrent In-Memory Database.">
+  <title>Concurrent DB Workbench</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true"><span></span></span>
+        <div>
+          <strong>Concurrent DB</strong>
+          <span>Database workbench</span>
+        </div>
+      </div>
+      <nav class="workspace-nav" aria-label="Workspace">
+        <p class="nav-label">Workspace</p>
+        <button class="nav-button" type="button" data-view="rows" aria-current="page">
+          <span class="nav-icon rows-icon" aria-hidden="true"></span> Rows
+        </button>
+        <button class="nav-button" type="button" data-view="queries">
+          <span class="nav-icon search-icon" aria-hidden="true"></span> Queries
+        </button>
+        <button class="nav-button" type="button" data-view="transactions">
+          <span class="nav-icon transaction-icon" aria-hidden="true">⇄</span> Transactions
+        </button>
+      </nav>
+      <div class="sidebar-footer">
+        <span class="api-icon" aria-hidden="true">⌘</span>
+        <div><strong>REST API</strong><code>/db</code></div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="breadcrumb"><span>Workbench</span><span aria-hidden="true">/</span><strong id="breadcrumb-view">Rows</strong></div>
+        <button class="transaction-status" id="transaction-status" type="button" aria-label="No active transaction. Open transactions.">
+          <span class="status-dot" aria-hidden="true"></span><span id="transaction-status-text">Direct mode</span>
+        </button>
+      </header>
+
+      <main id="main" class="main" tabindex="-1">
+        <div class="page-heading">
+          <h1 id="page-title">Rows</h1>
+          <p id="page-description">Create, read, update, and delete records by table and key.</p>
+        </div>
+
+        <div class="workbench-grid">
+          <section class="panel request-panel" id="rows-panel" aria-labelledby="rows-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="rows-title">Row operation</h2>
+                <p id="row-description">Add a new row with a JSON object.</p>
+              </div>
+            </div>
+            <form id="row-form">
+              <fieldset class="operation-picker">
+                <legend class="sr-only">Row operation</legend>
+                <label><input type="radio" name="operation" value="POST" checked><span>Insert</span></label>
+                <label><input type="radio" name="operation" value="GET"><span>Read</span></label>
+                <label><input type="radio" name="operation" value="PUT"><span>Update</span></label>
+                <label><input type="radio" name="operation" value="DELETE"><span>Delete</span></label>
+              </fieldset>
+              <div class="field-grid">
+                <label class="field" for="row-table">Table name
+                  <input id="row-table" name="table" placeholder="e.g. users" required>
+                </label>
+                <label class="field" for="row-key">Row key
+                  <input id="row-key" name="key" placeholder="e.g. user-001" required>
+                </label>
+              </div>
+              <div class="body-field" id="row-body-field">
+                <div class="field-heading">
+                  <label for="row-body">Row data</label>
+                  <button class="text-button" id="row-example" type="button">Load example</button>
+                </div>
+                <div class="editor">
+                  <div class="editor-label" aria-hidden="true"><span class="editor-braces">{ }</span> JSON</div>
+                  <textarea id="row-body" name="body" rows="5" spellcheck="false" aria-describedby="row-body-hint" placeholder='{
+  "name": "Avery",
+  "team": "engineering",
+  "age": 28
+}' required></textarea>
+                </div>
+                <p class="field-hint" id="row-body-hint">Use strings, numbers, booleans, or null as field values.</p>
+              </div>
+              <p class="form-error" id="row-error" role="alert" hidden></p>
+              <div class="form-footer">
+                <button class="primary-button" type="submit" id="row-submit">Insert row <span aria-hidden="true">→</span></button>
+                <span class="mode-note" id="row-mode">Runs directly against the database</span>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel request-panel" id="queries-panel" aria-labelledby="queries-title" hidden>
+            <div class="panel-heading">
+              <div>
+                <h2 id="queries-title">Search rows</h2>
+                <p>Find rows in the committed data of a table.</p>
+              </div>
+            </div>
+            <form id="query-form">
+              <fieldset class="operation-picker">
+                <legend class="sr-only">Search mode</legend>
+                <label><input type="radio" name="query-type" value="equality" checked><span>Equality</span></label>
+                <label><input type="radio" name="query-type" value="and"><span>AND</span></label>
+                <label><input type="radio" name="query-type" value="or"><span>OR</span></label>
+                <label><input type="radio" name="query-type" value="range"><span>Range</span></label>
+              </fieldset>
+              <label class="field" for="query-table">Table name
+                <input id="query-table" name="table" placeholder="e.g. users" required>
+              </label>
+              <div id="query-filters">
+                <div id="query-filter-list" class="filter-list"></div>
+                <button class="secondary-button" id="add-filter" type="button" hidden><span aria-hidden="true">+</span> Add filter</button>
+                <p class="field-hint" id="query-hint">Find rows with an exact text value in one column.</p>
+              </div>
+              <div id="query-range" hidden>
+                <div class="field-grid range-grid">
+                  <label class="field" for="range-column">Column
+                    <input id="range-column" name="column" placeholder="e.g. age" disabled required>
+                  </label>
+                  <label class="field" for="range-operator">Operator
+                    <select id="range-operator" name="operator" disabled>
+                      <option value=">">&gt;</option>
+                      <option value=">=">&gt;=</option>
+                      <option value="<">&lt;</option>
+                      <option value="<=">&lt;=</option>
+                    </select>
+                  </label>
+                  <label class="field" for="range-value">Value
+                    <input id="range-value" name="value" placeholder="e.g. 21" disabled required>
+                  </label>
+                </div>
+                <div class="field-grid">
+                  <label class="field" for="range-page">Page (starts at 0)
+                    <input id="range-page" name="page" type="number" min="0" max="2147483647" step="1" value="0" disabled required>
+                  </label>
+                  <label class="field" for="range-size">Rows per page
+                    <input id="range-size" name="size" type="number" min="1" max="2147483647" step="1" value="10" disabled required>
+                  </label>
+                </div>
+                <div class="field-grid">
+                  <label class="field" for="range-sort"><span>Sort column <small>Optional</small></span>
+                    <input id="range-sort" name="sort" placeholder="e.g. age" disabled>
+                  </label>
+                  <label class="field" for="range-order">Sort order
+                    <select id="range-order" name="order" disabled>
+                      <option value="asc">Ascending</option>
+                      <option value="desc">Descending</option>
+                    </select>
+                  </label>
+                </div>
+              </div>
+              <p class="form-error" id="query-error" role="alert" hidden></p>
+              <div class="form-footer">
+                <button class="primary-button" type="submit" id="query-submit">Run query <span aria-hidden="true">→</span></button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel request-panel" id="transactions-panel" aria-labelledby="transactions-title" hidden>
+            <div class="panel-heading">
+              <div>
+                <h2 id="transactions-title">Transaction controls</h2>
+                <p>Group row operations and commit or roll them back together.</p>
+              </div>
+            </div>
+            <form id="transaction-form">
+              <label class="field" for="isolation-level">Isolation level
+                <select id="isolation-level" name="level" aria-describedby="transaction-hint">
+                  <option value="READ_COMMITTED">Read committed</option>
+                  <option value="REPEATABLE_READ">Repeatable read</option>
+                  <option value="SERIALIZABLE">Serializable</option>
+                </select>
+              </label>
+              <p class="field-hint" id="transaction-hint">Row operations use the active transaction. Queries read committed data.</p>
+              <div class="transaction-details" id="transaction-details" hidden>
+                <span>Active transaction ID</span>
+                <code id="transaction-id"></code>
+              </div>
+              <div class="form-footer transaction-actions">
+                <button class="primary-button" type="submit" id="begin-transaction">Begin transaction <span aria-hidden="true">→</span></button>
+                <button class="primary-button" type="button" id="commit-transaction" hidden>Commit</button>
+                <button class="secondary-button" type="button" id="rollback-transaction" hidden>Roll back</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="panel response-panel" aria-labelledby="response-title">
+            <div class="panel-heading">
+              <div>
+                <h2 id="response-title">Response</h2>
+                <p>Inspect the result of your database request.</p>
+              </div>
+              <span class="response-status" id="response-status" data-state="idle" role="status">Ready</span>
+            </div>
+            <div class="response-console">
+              <div class="console-bar">
+                <span class="method" id="response-method" hidden></span>
+                <code id="response-path">Response body</code>
+                <span class="elapsed" id="response-elapsed"></span>
+              </div>
+              <div class="response-idle" id="response-idle">
+                <span class="terminal-icon" aria-hidden="true">&gt;_</span>
+                <strong>No response yet</strong>
+                <span>Run an operation to see its result here.</span>
+              </div>
+              <pre id="response-output" tabindex="0" hidden></pre>
+            </div>
+          </section>
+        </div>
+
+        <section class="panel history-panel" aria-labelledby="history-title">
+          <div class="panel-heading">
+            <div>
+              <h2 id="history-title" tabindex="-1">Request history</h2>
+              <p>Recent requests from this page.</p>
+            </div>
+            <button class="text-button" id="history-clear" type="button" hidden>Clear history</button>
+          </div>
+          <p class="history-empty" id="history-empty">No requests yet.</p>
+          <ul id="history-list" class="history-list" aria-label="Recent requests" hidden></ul>
+        </section>
+      </main>
+    </div>
+  </div>
+  <template id="filter-template">
+    <div class="field-grid filter-row">
+      <label class="field">Column
+        <input data-filter="column" placeholder="e.g. team" required>
+      </label>
+      <label class="field">Value
+        <input data-filter="value" placeholder="e.g. engineering">
+      </label>
+      <button class="remove-filter" type="button" aria-label="Remove filter" title="Remove filter">×</button>
+    </div>
+  </template>
+</body>
+</html>
