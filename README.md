@@ -2,6 +2,20 @@
 
 A high-performance, thread-safe in-memory database built from scratch using Java and Spring Boot, supporting transactions, isolation levels, indexing, and concurrent query execution.
 
+## Run the web workbench
+
+With JDK 21 installed, start Spring Boot from the project root:
+
+```sh
+bash mvnw spring-boot:run
+```
+
+On Windows, use `mvnw.cmd spring-boot:run`. Open [http://localhost:8080/](http://localhost:8080/) when the server starts. Spring Boot serves the HTML, CSS, and JavaScript (ES6+) alongside the REST API.
+
+- Use **Rows** to insert, read, update, or delete a row by table and key. **Load example** fills in a sample record. Updates merge the fields you provide.
+- Use **Queries** for exact text matches and AND/OR filters, or use **Range** to compare values, sort, and page through results. Range page numbers start at zero.
+- Use **Transactions** to begin a transaction in the current browser tab, then commit or roll back its row operations. Queries read committed data. In the current backend, Serializable transactions can leave rows locked after commit when requests run on different server threads.
+
 ---
 
 ## Features
@@ -128,7 +142,7 @@ POST /db/tx/commit?txId=abc
 ### Search
 
 ```http
-GET /db/users/search?column=name&value=Keshav
+GET /db/users/search?colunm=name&value=Keshav
 GET /db/users/search-or?name=A&name=B
 GET /db/users/search-range?column=age&op=>&value=20
 ```
